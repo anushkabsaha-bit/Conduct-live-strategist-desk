@@ -6,7 +6,7 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, Strea
 from dataset import dataset_compact, DATASET_NOTES
 
 SRC = Path(__file__).parent / "sources"
-MODEL = ("anthropic", "claude-sonnet-5-5")
+MODEL = ("anthropic", "sonnet")
 
 AGENTS = {
     "ana": {"name": "ANA", "title": "Main Growth Agent / Executive Assistant", "file": "ana.txt", "color": "#6E4BB8",
