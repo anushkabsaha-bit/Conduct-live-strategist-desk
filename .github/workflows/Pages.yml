@@ -23,6 +23,7 @@ jobs:
         working-directory: frontend
         env:
           CI: false
+          REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/build
