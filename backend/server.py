@@ -67,7 +67,7 @@ async def startup():
 
 @api.get("/")
 async def root():
-    return {"app": "Conduct Communications Strategist Desk", "llm": "configured" if os.environ.get("EMERGENT_LLM_KEY") else "missing",
+    return {"app": "Conduct Communications Strategist Desk", "llm": "configured" if os.environ.get("GEMINI_API_KEY") else "missing",
             "web_research": "anthropic_web_search"}
 
 
