@@ -2,11 +2,16 @@ import os
 import json
 import re
 from pathlib import Path
-from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
+#from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
+
+from google import genai
+from google.genai import types
+
 from dataset import dataset_compact, DATASET_NOTES
 
 SRC = Path(__file__).parent / "sources"
-MODEL = ("anthropic", "sonnet")
+#MODEL = ("anthropic", "sonnet")
+MODEL = "gemini-2.5-flash"
 
 AGENTS = {
     "ana": {"name": "ANA", "title": "Main Growth Agent / Executive Assistant", "file": "ana.txt", "color": "#6E4BB8",
@@ -79,17 +84,37 @@ def build_system(agent_id, revision=None):
 
 WEB_SEARCH_TASKS = {"catherine.live_research", "catherine.event_audience"}
 
-
 async def llm_stream(system, text, session_id, web=False):
-    chat = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=session_id, system_message=system).with_model(*MODEL).with_params(max_tokens=16000 if isinstance(web, int) and not isinstance(web, bool) else 8000)
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+
+    config = types.GenerateContentConfig(
+        system_instruction=system,
+        max_output_tokens=16000,
+    )
+
     if web:
-        uses = web if isinstance(web, int) and not isinstance(web, bool) else 6
-        chat = chat.with_tools([{"type": "web_search_20250305", "name": "web_search", "max_uses": uses}])
-    async for ev in chat.stream_message(UserMessage(text=text)):
-        if isinstance(ev, TextDelta):
-            yield ev.content
-        elif isinstance(ev, StreamDone):
-            break
+        config.tools = [types.Tool.from_google_search_retrieval()]
+
+    response = await client.aio.models.generate_content_stream(
+        model="gemini-2.5-flash",
+        contents=text,
+        config=config,
+    )
+
+    async for chunk in response:
+        if chunk.text:
+            yield chunk.text
+            
+#async def llm_stream(system, text, session_id, web=False):
+#    chat = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=session_id, system_message=system).with_model(*MODEL).with_params(max_tokens=16000 if isinstance(web, int) and not isinstance(web, bool) else 8000)
+#    if web:
+#        uses = web if isinstance(web, int) and not isinstance(web, bool) else 6
+#        chat = chat.with_tools([{"type": "web_search_20250305", "name": "web_search", "max_uses": uses}])
+#    async for ev in chat.stream_message(UserMessage(text=text)):
+#        if isinstance(ev, TextDelta):
+#            yield ev.content
+#        elif isinstance(ev, StreamDone):
+#            break
 
 
 async def llm_complete(system, text, session_id, web=False):
